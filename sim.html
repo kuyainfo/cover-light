@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>封面打光大作戰｜互動體驗 Demo</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:#0d090c;color:#eee;font:14px/1.5 'Noto Sans TC','Microsoft JhengHei',sans-serif;display:grid;grid-template-columns:minmax(0,1fr) 500px;grid-template-rows:auto minmax(0,1fr);gap:10px;padding:10px;height:100vh}
+#left{display:flex;flex-direction:column;gap:10px;min-height:0;min-width:0}
+header{grid-column:1/-1;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+header h1{font-size:17px;margin:0 8px 0 0}
+header .hint{color:#a99aa3;font-size:13px}
+button,select{font:inherit;font-weight:700;border:none;border-radius:8px;padding:7px 12px;cursor:pointer;background:#33262e;color:#fff}
+button.pink{background:#ff2e88}
+select option{color:#111;background:#fff}
+.box{position:relative;background:#000;border-radius:10px;overflow:hidden;border:1px solid #33262e}
+.box .lbl{position:absolute;left:8px;top:6px;z-index:2;font-size:12px;color:#fff;background:rgba(0,0,0,.6);padding:2px 8px;border-radius:8px;pointer-events:none}
+#tvBox{flex:none;align-self:flex-start}
+#tvBox iframe,#adBox iframe{width:100%;height:100%;border:0;display:block}
+#adBox{grid-column:2;grid-row:2;background:#0f0b0e}
+#phones{display:flex;gap:14px;align-items:flex-start;overflow-x:auto;padding-bottom:4px}
+.ph{flex:none;display:flex;flex-direction:column;align-items:center;gap:4px}
+.ph .scr{position:relative;overflow:hidden;border-radius:18px;border:3px solid #2a1f25;background:#000}
+.ph iframe{position:absolute;left:0;top:0;width:390px;height:780px;border:0;transform-origin:0 0}
+.ph .cap{font-size:12px;color:#cdbfc6;display:flex;gap:6px;align-items:center}
+.ph .cap select{padding:2px 6px;font-size:12px}
+</style>
+</head>
+<body>
+<header>
+  <h1>📸 封面打光大作戰｜互動體驗 Demo</h1>
+  <button class="pink" id="demo">▶ 一鍵帶入示範資料</button>
+  <label>手機數量 <select id="nPh"><option>1</option><option>2</option><option selected>3</option><option>4</option></select></label>
+  <label>手機大小 <select id="zPh"><option value="0.36">小</option><option value="0.44" selected>中</option><option value="0.55">大</option></select></label>
+  <button id="reload">↻ 重新整理全部畫面</button>
+  <button id="wipe">🧹 清空重來</button>
+  <span class="hint">左上＝電視牆、下排＝賓客手機、右邊＝主持控台。手機畫面點一下＝搖一下。<br>示範步驟：一鍵帶入示範資料 → 在手機選明星 → 控台按「明星登場」→「開始打光」→ 狂點手機 → 三位拍完按「進入揭曉」。</span>
+</header>
+
+<div id="left">
+  <div class="box" id="tvBox"><span class="lbl">🖥 電視牆</span><iframe id="tv"></iframe></div>
+  <div id="phones"></div>
+</div>
+<div class="box" id="adBox"><span class="lbl">⚙ 後台</span><iframe id="ad"></iframe></div>
+
+<script>
+(function () {
+  const $ = id => document.getElementById(id);
+  /* 上傳 GitHub 後後台檔名是 admin-c7k2.html，本機是 admin.html */
+  const ADMIN = /github\.io$/.test(location.hostname) ? 'admin-c7k2.html' : 'admin.html';
+  const TABLES = ['3', '7', '12', '5'];   // 預設各支手機坐哪一桌（3、7、12 可以拿來當明星同桌測 ×2）
+  let tbs = (localStorage.getItem('cl_sim_tbs') || '').split(',').filter(Boolean);
+  if (tbs.length < 4) tbs = TABLES.slice();
+  const n = () => +$('nPh').value, z = () => +$('zPh').value;
+  try { $('nPh').value = localStorage.getItem('cl_sim_n') || '3'; $('zPh').value = localStorage.getItem('cl_sim_z') || '0.44'; } catch (e) { }
+
+  function fitTv() {
+    /* 電視牆維持 16:9 */
+    const L = $('left'), b = $('tvBox'), w = L.clientWidth, ph = 780 * z() + 40;
+    const h = Math.max(200, Math.min(w * 9 / 16, L.clientHeight - ph - 10));
+    b.style.height = h + 'px'; b.style.width = h * 16 / 9 + 'px';
+  }
+  function phones() {
+    const k = z(), box = $('phones'); box.innerHTML = '';
+    const tl = Array.from({ length: 40 }, (_, i) => String(i + 1));
+    for (let i = 0; i < n(); i++) {
+      const d = document.createElement('div'); d.className = 'ph';
+      d.innerHTML = `<div class="scr" style="width:${390 * k}px;height:${780 * k}px"><iframe style="transform:scale(${k})" src="index.html?local=1&sim=1&slot=${i + 1}&tb=${encodeURIComponent(tbs[i])}"></iframe></div>
+        <div class="cap">手機 ${i + 1}・<select data-i="${i}">${tl.map(t => `<option ${t === tbs[i] ? 'selected' : ''}>${t}</option>`).join('')}</select> 桌</div>`;
+      box.appendChild(d);
+    }
+    box.querySelectorAll('select').forEach(s => s.onchange = () => {
+      tbs[+s.dataset.i] = s.value; localStorage.setItem('cl_sim_tbs', tbs.join(','));
+      /* 換桌＝這支手機重新進場 */
+      try { localStorage.removeItem('cl_me' + (+s.dataset.i + 1)); } catch (e) { }
+      phones();
+    });
+  }
+  function all() {
+    $('tv').src = 'tv.html?local=1';
+    $('ad').src = ADMIN + '?local=1';
+    phones(); fitTv();
+  }
+  $('nPh').onchange = () => { localStorage.setItem('cl_sim_n', $('nPh').value); phones(); };
+  $('zPh').onchange = () => { localStorage.setItem('cl_sim_z', $('zPh').value); phones(); fitTv(); };
+  $('reload').onclick = all;
+  $('wipe').onclick = () => {
+    if (!confirm('清空所有模擬資料（明星、玩家、分數、設定）？')) return;
+    const del = [];
+    for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && (k.startsWith('clmock:') || /^cl_(me|reset|tested)/.test(k))) del.push(k); }
+    del.forEach(k => localStorage.removeItem(k));
+    all();
+  };
+  /* 一鍵帶入示範資料：在控台填 3 位明星、加 40 位模擬賓客、開放選明星 */
+  $('demo').onclick = async () => {
+    const d = $('ad').contentDocument, w = $('ad').contentWindow;
+    if (!d || !d.getElementById('bStars')) { alert('控台還在載入，請稍等一下再按'); return; }
+    const wait = ms => new Promise(r => setTimeout(r, ms));
+    w.confirm = () => true; w.alert = () => { };
+    const rows = d.querySelectorAll('.starRow'), data = [['王小明', '3'], ['陳美麗', '7'], ['林大方', '12']];
+    if (d.getElementById('bStars').disabled) { alert('已經開始拍攝了，請先按「清空重來」'); return; }
+    rows.forEach((r, i) => {
+      const n = r.querySelector('.sn'), t = r.querySelector('.st');
+      n.value = data[i][0]; t.value = data[i][1]; n.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    d.getElementById('bStars').click(); await wait(600);
+    d.getElementById('botN').value = 40; d.getElementById('bBot').click(); await wait(800);
+    d.getElementById('bPick').click();
+  };
+  addEventListener('resize', fitTv);
+  all();
+})();
+</script>
+</body>
+</html>
