@@ -1,0 +1,502 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>封面打光大作戰｜後台</title>
+<style>
+:root{--bg:#0f0b0e;--card:#1a1418;--line:#33262e;--pink:#ff2e88;--gold:#ffcf6b;--green:#2dd36f;--cyan:#19c3e6;--mut:#a99aa3}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:#eee;font:15px/1.5 'Noto Sans TC','Microsoft JhengHei',sans-serif}
+#login{max-width:340px;margin:16vh auto;background:var(--card);padding:26px;border-radius:16px;border:1px solid var(--line)}
+#login h2{margin-bottom:14px}
+input,select{font:inherit;color:#fff;background:#120d10;border:1px solid var(--line);border-radius:8px;padding:8px 10px;width:100%}
+select option{color:#111;background:#fff}
+button{font:inherit;font-weight:700;border:none;border-radius:10px;padding:10px 14px;cursor:pointer;background:#33262e;color:#fff}
+button:hover{filter:brightness(1.15)}
+button:disabled{opacity:.35;cursor:not-allowed;filter:none}
+button.pink{background:var(--pink)}
+button.gold{background:var(--gold);color:#221400}
+button.green{background:var(--green);color:#022}
+button.cyan{background:var(--cyan);color:#022}
+button.red{background:#d0243f}
+button.ghost{background:transparent;border:1px solid var(--line)}
+button.sm{padding:6px 10px;font-size:13px}
+header{display:flex;align-items:center;gap:12px;padding:14px 20px;border-bottom:1px solid var(--line);background:#140f12;position:sticky;top:0;z-index:5}
+header h1{font-size:19px}
+.tag{font-size:12px;padding:3px 10px;border-radius:20px;background:#1e5130}
+.tag.local{background:#7a1840}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--green)}
+.dot.off{background:#d0243f}
+main{max-width:1180px;margin:0 auto;padding:18px;display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+.card h3{font-size:15px;margin-bottom:10px;color:var(--gold);letter-spacing:.05em}
+.full{grid-column:1/-1}
+.stats{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+.stat{background:#120d10;border-radius:10px;padding:10px;text-align:center;color:var(--mut);font-size:13px}
+.stat b{display:block;font-size:24px;color:#fff}
+.flow{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}
+.flow button{padding:14px 8px;font-size:15px}
+.flow .next{outline:3px solid var(--gold);outline-offset:2px}
+.steps{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
+.steps span{font-size:12px;padding:4px 10px;border-radius:14px;background:#120d10;color:var(--mut)}
+.steps span.on{background:var(--gold);color:#221400;font-weight:700}
+.steps span.done{background:#1e5130;color:#cfe}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left}
+th{color:var(--mut);font-weight:500;font-size:12px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+label{display:block;font-size:12px;color:var(--mut);margin-bottom:4px}
+.hint{font-size:12px;color:var(--mut);margin-top:6px;line-height:1.6}
+.starRow{display:grid;grid-template-columns:120px 1fr 160px;gap:10px;margin-bottom:8px;align-items:center}
+.starRow .k{font-size:13px;color:var(--mut)}
+.starRow .k b{color:#fff;font-size:15px}
+.links a{display:block;color:var(--gold);margin:4px 0;word-break:break-all;font-size:14px}
+.saveBar{display:flex;gap:12px;align-items:center;margin-top:12px;flex-wrap:wrap}
+.warn{color:#ffb4c8}
+.big{font-size:20px;font-weight:900}
+@media (max-width:860px){main{grid-template-columns:1fr}.flow{grid-template-columns:1fr 1fr}.stats{grid-template-columns:1fr 1fr}.grid4{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<div id="login">
+  <h2>封面打光大作戰｜後台</h2>
+  <input type="password" id="pw" placeholder="請輸入後台密碼">
+  <button class="pink" id="loginBtn" style="width:100%;margin-top:12px">登入</button>
+  <div class="hint warn" id="loginErr"></div>
+</div>
+
+<div id="app" hidden>
+  <header>
+    <h1>📸 封面打光大作戰｜後台</h1>
+    <span class="tag" id="modeTag"></span>
+    <span class="dot" id="conn" title="連線狀態"></span>
+    <span style="flex:1"></span>
+    <span class="hint" style="margin:0">⚠ 遊戲進行時這個頁面要一直開著（分數由這裡計算）</span>
+  </header>
+  <main>
+    <!-- 現場流程 -->
+    <div class="card full">
+      <h3>① 現場流程</h3>
+      <div class="stats">
+        <div class="stat">目前狀態<b id="sStatus" style="font-size:18px">-</b></div>
+        <div class="stat">進場人數<b id="sAll">0</b></div>
+        <div class="stat">在線人數<b id="sAlive">0</b></div>
+        <div class="stat">已選明星<b id="sPicked">0</b></div>
+        <div class="stat">剩餘秒數<b id="sLeft">-</b></div>
+      </div>
+      <div class="steps" id="steps"></div>
+      <div class="flow">
+        <button class="gold" id="bPick">⭐ 開放選明星</button>
+        <button class="pink" id="bIntro">▶ 明星登場</button>
+        <button class="green" id="bStart">📸 開始打光</button>
+        <button id="bEnd">⏹ 提前結束這輪</button>
+        <button id="bRetry">↺ 重拍這位</button>
+        <button class="cyan" id="bReveal">🏆 進入揭曉</button>
+        <button class="ghost" id="bLobby">回到大廳</button>
+      </div>
+      <div class="hint">流程：大廳（掃 QR 進場）→ 輸入本期明星 → 開放選明星 → 明星登場 → 開始打光（自動結束）→ 下一位登場 …… → 揭曉（按一次揭一名，最後是封面冠軍）。黃框是建議的下一步。</div>
+    </div>
+
+    <!-- 本期明星 -->
+    <div class="card full">
+      <h3>② 本期明星 <span class="hint" id="starLock" style="margin-left:8px"></span></h3>
+      <div id="starRows"></div>
+      <div class="saveBar">
+        <button class="pink" id="bStars">💾 儲存本期明星</button>
+        <button class="ghost sm" id="bClearPick">清除所有人的選擇</button>
+        <span class="hint" id="starHint" style="margin:0">依造型件數排登場順序：第 1 位＝件數第 3 名（先上），最後一位＝件數第 1 名（壓軸）。留空的列不使用，至少 2 位。</span>
+      </div>
+    </div>
+
+    <!-- 即時分數 -->
+    <div class="card full">
+      <h3>③ 即時分數（只有後台看得到，電視牆和手機都不顯示）</h3>
+      <table><thead><tr><th>登場</th><th>明星</th><th>支持人數（在線）</th><th>同桌支持</th><th>本輪即時</th><th>最終分數</th><th>原始下數</th><th>名次</th></tr></thead><tbody id="tBody"></tbody></table>
+      <div class="hint">分數＝支持者的搖晃下數加總，明星同桌的人每下 × 同桌倍數。同分時比原始下數。</div>
+    </div>
+
+    <!-- 連結 -->
+    <div class="card">
+      <h3>④ 頁面連結</h3>
+      <div class="links"><a id="lPlayer" target="_blank"></a><a id="lTv" target="_blank"></a><a id="lDemo" target="_blank"></a></div>
+      <div class="hint">玩家網址已加上 openExternalBrowser=1（LINE 掃碼會改用手機瀏覽器開啟）。電視牆會自動顯示這個網址的 QR code。</div>
+      <div class="hint" id="localHint"></div>
+    </div>
+
+    <!-- 測試機器人 -->
+    <div class="card">
+      <h3>⑤ 測試機器人</h3>
+      <div class="grid2">
+        <div><label>加入幾個機器人</label><input type="number" id="botN" value="60" min="1" max="300"></div>
+        <div style="display:flex;gap:8px;align-items:end"><button class="cyan" id="bBot">加入</button><button id="bBotDel">全部移除</button></div>
+      </div>
+      <div class="hint" id="botHint">機器人會隨機坐各桌、自動選明星、輪到時自動搖，用來預覽電視牆。正式活動前記得移除。</div>
+    </div>
+
+    <!-- 設定 -->
+    <div class="card full" id="cfgCard">
+      <h3>⑥ 遊戲設定 <span class="hint" id="lockHint" style="margin-left:8px"></span></h3>
+      <div class="grid4">
+        <div><label>英文大標（電視牆刊頭）</label><input id="cEn" maxlength="20"></div>
+        <div><label>中文大標</label><input id="cZh" maxlength="12"></div>
+        <div><label>刊號小字</label><input id="cIss" maxlength="20"></div>
+        <div><label>遊戲名稱</label><input id="cGn" maxlength="12"></div>
+      </div>
+      <div class="grid4" style="margin-top:10px">
+        <div><label>桌號清單（例如 1-20 或 1-20,VIP）</label><input id="cTables"></div>
+        <div><label>每位明星打光秒數</label><input type="number" id="cRound"></div>
+        <div><label>明星同桌每下算幾倍</label><input type="number" id="cOwn" step="0.5"></div>
+      </div>
+      <h3 style="margin-top:18px">感應與閃光</h3>
+      <div class="grid4">
+        <div><label>閃光滿格：平均每人每秒幾下</label><input type="number" id="cFull" step="0.5"></div>
+        <div><label>甩動門檻（越小越容易算，建議 5～9）</label><input type="number" step="0.5" id="cTh"></div>
+        <div><label>每人每秒最多算幾下</label><input type="number" id="cRate"></div>
+      </div>
+      <div class="hint">閃光強度＝支持者「平均每人」的搖速，每位明星都有機會閃到爆，人數多寡不會直接顯示在電視牆上。</div>
+      <div class="saveBar"><button class="gold" id="bSave">💾 儲存設定</button><span class="hint" id="saveHint" style="margin:0"></span></div>
+    </div>
+
+    <!-- 重置 -->
+    <div class="card full">
+      <h3>⑦ 重置</h3>
+      <div class="saveBar" style="margin-top:0">
+        <button class="ghost" id="bNew">開新一局</button><span class="hint" style="margin:0">清掉分數、本期明星和大家的選擇，玩家不用重新進場。</span>
+      </div>
+      <div class="saveBar">
+        <label style="display:inline-flex;align-items:center;gap:6px;color:#ddd;font-size:14px;margin:0"><input type="checkbox" id="rsNames" style="width:auto"> 同時清掉玩家名單（手機會回到選桌號頁）</label>
+        <button class="red" id="bReset">全部重置</button>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script src="core.js"></script>
+<script>
+(async function () {
+  /* ⚠ 密碼要跟 Firebase 規則（cover_light規則片段.json）裡的密碼一致 */
+  const ADMIN_PW = 'kuya2026';
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  function login() {
+    if ($('pw').value !== ADMIN_PW) { $('loginErr').textContent = '密碼錯誤'; return; }
+    try { sessionStorage.setItem('cl_admin', '1'); } catch (e) { }
+    start();
+  }
+  $('loginBtn').onclick = login;
+  $('pw').addEventListener('keydown', e => { if (e.key === 'Enter') login(); });
+  let ok = false; try { ok = sessionStorage.getItem('cl_admin') === '1'; } catch (e) { }
+  if (ok || GS.LOCAL_MODE) setTimeout(start, 0);   // 本機測試模式不用密碼（等下面的變數宣告完再啟動）
+
+  let started = false;
+  async function start() {
+    if (started) return; started = true;
+    $('login').hidden = true; $('app').hidden = false;
+    const db = await GS.ready();
+    const P = s => GS.ROOT + '/' + s;
+
+    $('modeTag').textContent = GS.LOCAL_MODE ? '本機測試模式' : 'Firebase 正式模式';
+    $('modeTag').classList.toggle('local', GS.LOCAL_MODE);
+    const base = location.href.replace(/[?#].*$/, '').replace(/[^/]*$/, '');
+    const lq = GS.LOCAL_MODE ? 'local=1&' : '';
+    const pUrl = base + 'index.html?' + lq + 'openExternalBrowser=1', tUrl = base + 'tv.html' + (lq ? '?local=1' : '');
+    $('lPlayer').href = pUrl; $('lPlayer').textContent = '📱 玩家端：' + pUrl;
+    $('lTv').href = tUrl; $('lTv').textContent = '🖥 電視牆：' + tUrl;
+    $('lDemo').href = base + 'tv.html?demo=1'; $('lDemo').textContent = '👀 電視牆預覽（不連資料庫，用鍵盤切畫面）';
+    if (GS.LOCAL_MODE) $('localHint').innerHTML = '本機測試：同一個瀏覽器開多個分頁會互通。第二位玩家在網址加 <b>&slot=2</b>。電腦上按<b>空白鍵＝搖一下</b>。';
+
+    /* 管理寫入：開鎖 → 寫入 → 上鎖（排隊執行） */
+    let q = Promise.resolve();
+    function aw(fn) {
+      const run = q.then(async () => {
+        await db.set(P('lock'), { open: true, pw: ADMIN_PW });
+        try { await fn(); } finally { await db.set(P('lock'), { open: false, pw: ADMIN_PW }); }
+      });
+      q = run.catch(e => { console.error(e); alert('寫入失敗：' + (e && e.message || e)); });
+      return run;
+    }
+
+    let game = null, cfg = GS.cfgOf(null), round = 1, players = {}, prog = {}, resAll = {}, stars = [];
+    let statMem = null, curKey = '', finalizing = false;
+    const subs = {};
+    function resub(k, fn) { if (subs[k]) subs[k](); subs[k] = fn ? fn() : null; }
+    db.onConnected(c => $('conn').classList.toggle('off', !c));
+
+    let inited = false, formDirty = false, starDirty = false;
+    db.on(P('game'), g => {
+      if (!g && !inited) { inited = true; aw(() => db.set(P('game'), { round: 1, status: 'lobby', cur: -1, rv: 0, cfg: GS.DEFAULT_CFG })); return; }
+      inited = true;
+      game = g || {}; cfg = GS.cfgOf(game); stars = GS.stars(game);
+      const r = game.round || 1;
+      if (r !== round || !subs.res) { round = r; resub('res', () => db.on(P('res/' + r), v => { resAll = v || {}; render(); })); }
+      const j = typeof game.cur === 'number' ? game.cur : -1, key = r + '_' + j + '_' + (game.startAt || 0);
+      if (key !== curKey) {
+        curKey = key; prog = {}; finalizing = false; statMem = null;
+        if (j >= 0) resub('prog', () => db.on(P('prog/' + r + '/' + j), v => { prog = v || {}; }));
+        else resub('prog', null);
+      }
+      if (!formDirty) fillForm();
+      if (!starDirty) fillStars();
+      render();
+    });
+    resub('players', () => db.on(P('players'), v => { players = v || {}; render(); }));
+
+    /* ───── 小工具 ───── */
+    const status = () => (game && game.status) || 'lobby';
+    const cur = () => (game && typeof game.cur === 'number' ? game.cur : -1);
+    const R = () => GS.toArr(resAll);
+    const nextStar = () => { for (let j = 0; j < stars.length; j++) if (!R()[j] && !(status() === 'play' && cur() === j)) return j; return -1; };
+    const alive = p => p && (p.bot || db.now() - (p.hb || 0) < GS.ALIVE_MS);
+    function supporters(j) {
+      let all = 0, on = 0, same = 0; const s = stars[j];
+      for (const k in players) { const p = players[k]; if (!p || p.pk !== j) continue; all++; if (alive(p)) on++; if (s && String(p.tb) === String(s.tb)) same++; }
+      return { all, on, same };
+    }
+    async function clearStar(r, j) { await db.remove(P('prog/' + r + '/' + j)); await db.remove(P('res/' + r + '/' + j)); await db.remove(P('stat/' + r + '/' + j)); }
+    function clearPicksUpd() { const upd = {}; for (const k in players) if (players[k] && players[k].pk !== -1) upd[k + '/pk'] = -1; return upd; }
+
+    /* ───── 流程按鈕 ───── */
+    $('bLobby').onclick = () => { if (status() === 'play' && !confirm('打光進行中，確定回大廳？')) return; aw(() => db.update(P('game'), { status: 'lobby', startAt: null, endAt: null })); };
+    $('bPick').onclick = () => {
+      if (stars.length < 2) { alert('請先在「② 本期明星」輸入至少 2 位並儲存'); return; }
+      if (starDirty) { alert('本期明星還沒儲存'); return; }
+      aw(() => db.update(P('game'), { status: 'pick', cur: -1, startAt: null, endAt: null }));
+    };
+    $('bIntro').onclick = () => {
+      const j = nextStar(); if (j < 0) return;
+      aw(async () => { await clearStar(round, j); await db.update(P('game'), { status: 'intro', cur: j, startAt: null, endAt: null }); });
+    };
+    $('bStart').onclick = () => {
+      if (status() !== 'intro' || cur() < 0) return;
+      const j = cur(), startAt = db.now() + GS.COUNT_MS, endAt = startAt + cfg.roundSec * 1000;
+      statMem = { n: Math.max(1, supporters(j).on), lastRaw: 0, lastT: startAt, ema: 0, i: -1, wrote: 0 };
+      bots = {};
+      aw(async () => {
+        await clearStar(round, j);
+        await db.set(P('stat/' + round + '/' + j), { i: 0, n: statMem.n });
+        await db.update(P('game'), { status: 'play', startAt, endAt });
+      });
+    };
+    $('bEnd').onclick = () => {
+      if (status() !== 'play') return;
+      if (!confirm('提前結束這一輪？目前的下數照算。')) return;
+      aw(() => db.update(P('game'), { endAt: Math.min(game.endAt || Infinity, db.now()) }));
+    };
+    $('bRetry').onclick = () => {
+      const j = cur(); if (j < 0) return;
+      if (!confirm(`重拍第 ${j + 1} 位（${stars[j] ? stars[j].n : ''}）？這位的成績會清掉。`)) return;
+      finalizing = false; statMem = null; prog = {};
+      aw(async () => { await clearStar(round, j); await db.update(P('game'), { status: 'intro', startAt: null, endAt: null }); });
+    };
+    $('bReveal').onclick = () => {
+      const n = stars.length;
+      if (status() !== 'reveal') { aw(() => db.update(P('game'), { status: 'reveal', rv: 0 })); return; }
+      const rv = game.rv || 0; if (rv >= n) return;
+      aw(() => db.update(P('game'), { rv: rv + 1 }));
+    };
+    $('bNew').onclick = () => {
+      if (!confirm('開新一局？分數、本期明星、大家的選擇都會清掉（玩家不用重新進場）。')) return;
+      aw(async () => {
+        await db.update(P('players'), clearPicksUpd());
+        await db.update(P('game'), { round: round + 1, status: 'lobby', cur: -1, rv: 0, stars: null, startAt: null, endAt: null });
+      });
+      starDirty = false;
+    };
+    $('bReset').onclick = () => {
+      const names = $('rsNames').checked;
+      if (!confirm('確定全部重置？' + (names ? '\n（會清掉玩家名單，手機回到選桌號頁）' : ''))) return;
+      aw(async () => {
+        await db.remove(P('prog')); await db.remove(P('res')); await db.remove(P('stat'));
+        if (names) await db.remove(P('players')); else await db.update(P('players'), clearPicksUpd());
+        const upd = { round: 1, status: 'lobby', cur: -1, rv: 0, stars: null, startAt: null, endAt: null };
+        if (names) upd.reset = 'r' + Date.now().toString(36);
+        await db.update(P('game'), upd);
+      });
+      $('rsNames').checked = false; starDirty = false;
+    };
+
+    /* ───── 本期明星 ───── */
+    const ROWS = 3;
+    function fillStars() {
+      const tl = GS.tableList(cfg), opts = '<option value="">桌號</option>' + tl.map(t => `<option value="${esc(t)}">第 ${esc(t)} 桌</option>`).join('');
+      const lab = ['件數第 3 名（先上）', '件數第 2 名', '件數第 1 名（壓軸）'];
+      $('starRows').innerHTML = Array.from({ length: ROWS }, (_, j) => {
+        const s = stars[j] || { n: '', tb: '' };
+        return `<div class="starRow"><div class="k"><b>第 ${j + 1} 位登場</b><br>${lab[j] || ''}</div><input class="sn" maxlength="10" placeholder="明星名字" value="${esc(s.n)}"><select class="st">${opts}</select></div>`;
+      }).join('');
+      [...$('starRows').querySelectorAll('.starRow')].forEach((d, j) => { d.querySelector('.st').value = (stars[j] && stars[j].tb) || ''; });
+    }
+    $('starRows').addEventListener('input', () => { starDirty = true; render(); });
+    $('bStars').onclick = async () => {
+      const list = [...$('starRows').querySelectorAll('.starRow')].map(d => ({ n: GS.cleanName(d.querySelector('.sn').value), tb: d.querySelector('.st').value }));
+      const bad = list.find(s => s.n && !s.tb); if (bad) { alert(`請幫「${bad.n}」選桌號`); return; }
+      const clean = list.filter(s => s.n);
+      if (clean.length < 2) { alert('至少要 2 位明星'); return; }
+      if (list.slice(0, clean.length).some(s => !s.n)) { alert('請從第 1 位開始依序填，中間不要空一列'); return; }
+      const picked = Object.values(players).filter(p => p && p.pk >= 0).length;
+      if (picked && !confirm(`已經有 ${picked} 人選了明星。\n只是修正錯字或桌號 → 按「確定」，保留大家的選擇。\n要換人 → 按「取消」，先按「清除所有人的選擇」再儲存。`)) return;
+      await aw(() => db.set(P('game/stars'), clean));
+      starDirty = false; fillStars(); $('starHint').textContent = '✅ 已儲存'; render();
+    };
+    $('bClearPick').onclick = () => {
+      if (!confirm('清除所有人的選擇？手機會回到選明星畫面。')) return;
+      aw(() => db.update(P('players'), clearPicksUpd()));
+    };
+
+    /* ───── 即時計算（每 0.3 秒） ───── */
+    setInterval(() => {
+      if (!game || status() !== 'play' || cur() < 0) return;
+      const j = cur(), now = db.now(), sa = game.startAt || 0, ea = game.endAt || 0;
+      if (!statMem) statMem = { n: Math.max(1, supporters(j).on), lastRaw: 0, lastT: sa, ema: 0, i: -1, wrote: 0 };
+      botTick(now, j, sa, ea);
+      if (now < sa) return;
+      const sc = GS.score(cfg, game, j, prog, players);
+      const dt = Math.max(0.05, (now - statMem.lastT) / 1000);
+      const r = Math.max(0, (sc.raw - statMem.lastRaw) / dt);
+      statMem.lastRaw = sc.raw; statMem.lastT = now;
+      statMem.ema += (r - statMem.ema) * 0.35;
+      statMem.sc = sc;
+      const iv = now >= ea ? 0 : Math.round(GS.clamp(statMem.ema / statMem.n / cfg.fullRate, 0, 1) * 100) / 100;
+      if (Math.abs(iv - statMem.i) >= 0.02 || now - statMem.wrote > 1500) {
+        statMem.i = iv; statMem.wrote = now;
+        db.set(P('stat/' + round + '/' + j), { i: iv, n: statMem.n });
+      }
+      if (now >= ea + 1200 && !finalizing) {
+        finalizing = true;
+        const k = curKey;
+        aw(async () => {
+          if (curKey !== k || status() !== 'play') return;   // 中途按了重拍就不寫入
+          const fin = GS.score(cfg, game, j, prog, players);
+          await db.set(P('res/' + round + '/' + j), { sum: fin.sum, raw: fin.raw, sup: fin.sup, at: db.now() });
+          await db.update(P('game'), { status: 'done' });
+        });
+      }
+    }, 300);
+
+    /* ───── 測試機器人 ───── */
+    let bots = {};
+    function botTick(now, j, sa, ea) {
+      const upd = {};
+      for (const k in players) {
+        const p = players[k]; if (!p || !p.bot || p.pk !== j) continue;
+        const h = GS.hash(k.length * 7 + k.charCodeAt(k.length - 1) * 13 + (k.charCodeAt(k.length - 2) || 0));
+        const b = bots[k] || (bots[k] = { v: 0, t: now, react: 200 + h * 1200, rate: 3 + h * 5, sent: -1 });
+        const dt = Math.min(0.5, (now - b.t) / 1000); b.t = now;
+        if (now > sa + b.react && now < ea) {
+          /* 前段越搖越起勁、最後 5 秒衝刺 */
+          const prog01 = (now - sa) / Math.max(1, ea - sa), boost = prog01 > 0.75 ? 1.35 : 0.75 + prog01 * 0.5;
+          b.v += b.rate * boost * dt * (0.7 + Math.random() * 0.6);
+        }
+        const v = Math.min(GS.capOf(cfg), Math.floor(b.v));
+        if (v !== b.sent) { b.sent = v; upd[k] = v; }
+      }
+      if (Object.keys(upd).length) db.update(P('prog/' + round + '/' + j), upd);
+    }
+    /* 還沒選的機器人：開放選明星後自動隨機選 */
+    setInterval(() => {
+      if (!game || !stars.length || !['pick', 'intro', 'done', 'play'].includes(status())) return;
+      const upd = {};
+      for (const k in players) {
+        const p = players[k]; if (!p || !p.bot || (typeof p.pk === 'number' && p.pk >= 0)) continue;
+        const open = stars.map((s, j) => j).filter(j => !R()[j] && !(status() === 'play' && cur() === j));
+        if (!open.length) break;
+        /* 偏好同桌明星，其餘隨機（讓人數不平均比較像真的） */
+        const same = open.find(j => String(stars[j].tb) === String(p.tb));
+        const w = open.map((j, i) => 1 + i * 0.6);
+        let pick = same != null && Math.random() < 0.8 ? same : open[0];
+        if (pick === open[0] && same == null) { let x = Math.random() * w.reduce((a, b) => a + b, 0); for (let i = 0; i < open.length; i++) { x -= w[i]; if (x <= 0) { pick = open[i]; break; } } }
+        upd[k + '/pk'] = pick;
+      }
+      if (Object.keys(upd).length) aw(() => db.update(P('players'), upd));
+    }, 1500);
+    $('bBot').onclick = () => {
+      const n = Math.max(1, Math.min(300, +$('botN').value || 60)), tl = GS.tableList(cfg), upd = {}, t = Date.now().toString(36);
+      for (let k = 0; k < n; k++) upd['bot' + t + '_' + k] = { tb: tl[k % tl.length] || '1', pk: -1, hb: db.now(), bot: true };
+      aw(() => db.update(P('players'), upd));
+      $('botHint').textContent = `已加入 ${n} 個機器人（平均分到各桌）`;
+    };
+    $('bBotDel').onclick = () => {
+      const upd = {}; Object.keys(players).forEach(k => { if (players[k] && players[k].bot) upd[k] = null; });
+      if (!Object.keys(upd).length) return;
+      aw(() => db.update(P('players'), upd));
+      $('botHint').textContent = '機器人已全部移除';
+    };
+
+    /* ───── 顯示 ───── */
+    const LABEL = { lobby: '大廳', pick: '選明星', intro: '明星登場', play: '打光中', done: '拍攝完成', reveal: '揭曉' };
+    function render() {
+      if (!game) return;
+      const st = status(), j = cur(), now = db.now(), n = stars.length, rv = game.rv || 0;
+      $('sStatus').textContent = (j >= 0 && ['intro', 'play', 'done'].includes(st) && stars[j] ? `第 ${j + 1} 位・` : '') + (LABEL[st] || st) + (st === 'reveal' ? ` ${rv}/${n}` : '');
+      let all = 0, on = 0, pk = 0;
+      for (const k in players) { const p = players[k]; if (!p) continue; all++; if (alive(p)) on++; if (p.pk >= 0) pk++; }
+      $('sAll').textContent = all; $('sAlive').textContent = on; $('sPicked').textContent = pk;
+      $('sLeft').textContent = st === 'play' ? Math.max(0, Math.ceil(((game.endAt || 0) - now) / 1000)) : '-';
+      const done = R();
+      $('steps').innerHTML = ['lobby', 'pick'].map(s => `<span class="${st === s ? 'on' : ''}">${LABEL[s]}</span>`).join('') +
+        stars.map((s, k) => `<span class="${done[k] ? 'done' : ''} ${k === j && ['intro', 'play', 'done'].includes(st) ? 'on' : ''}">${k + 1}. ${esc(s.n)}${done[k] ? ' ✔' : ''}</span>`).join('') +
+        `<span class="${st === 'reveal' ? 'on' : ''}">揭曉</span>`;
+      /* 按鈕 */
+      const nx = nextStar(), allDone = n >= 2 && stars.every((s, k) => done[k]);
+      $('bPick').disabled = n < 2 || st === 'play';
+      $('bIntro').disabled = nx < 0 || st === 'play' || st === 'lobby';
+      $('bIntro').textContent = nx >= 0 ? `▶ 第 ${nx + 1} 位登場（${stars[nx].n}）` : '▶ 明星登場';
+      $('bStart').disabled = st !== 'intro';
+      $('bEnd').disabled = st !== 'play';
+      $('bRetry').disabled = !(j >= 0 && ['intro', 'play', 'done'].includes(st));
+      $('bReveal').disabled = !allDone || (st === 'reveal' && rv >= n);
+      const rk = GS.ranking(game, resAll);
+      if (st !== 'reveal') $('bReveal').textContent = '🏆 進入揭曉';
+      else if (rv < n) { const o = rk.find(x => x.rank === n - rv); $('bReveal').textContent = rv === n - 1 ? `👑 揭曉封面冠軍（${o ? o.n : ''}）` : `🏆 揭曉第 ${n - rv} 名（${o ? o.n : ''}）`; }
+      else $('bReveal').textContent = '✅ 已揭曉完畢';
+      document.querySelectorAll('.flow button').forEach(b => b.classList.remove('next'));
+      const nb = st === 'lobby' ? 'bPick' : (st === 'pick' || st === 'done') ? (nx >= 0 ? 'bIntro' : 'bReveal') : st === 'intro' ? 'bStart' : st === 'reveal' && rv < n ? 'bReveal' : '';
+      if (nb) $(nb).classList.add('next');
+      /* 表格 */
+      $('tBody').innerHTML = stars.map((s, k) => {
+        const sp = supporters(k), r = done[k], o = rk.find(x => x.j === k);
+        const live = st === 'play' && k === j && statMem && statMem.sc ? statMem.sc.sum : null;
+        return `<tr><td>${k + 1}</td><td><b>${esc(s.n)}</b> <span class="hint">第 ${esc(s.tb)} 桌</span></td><td>${sp.all}（${sp.on}）</td><td>${sp.same}</td><td>${live != null ? '<span class="big">' + Math.round(live) + '</span>' : '-'}</td><td>${r ? '<span class="big">' + Math.round(r.sum) + '</span>' : '-'}</td><td>${r ? r.raw : '-'}</td><td>${allDone && o ? o.rank : '-'}</td></tr>`;
+      }).join('') || '<tr><td colspan="8" class="hint">還沒輸入本期明星</td></tr>';
+      /* 鎖定 */
+      const anyDone = done.some(Boolean), lockStars = st === 'play' || anyDone;
+      $('starRows').querySelectorAll('input,select').forEach(el => el.disabled = lockStars);
+      $('bStars').disabled = lockStars; $('bClearPick').disabled = lockStars;
+      $('starLock').textContent = lockStars ? '（已開始拍攝，明星名單鎖定；要改請「開新一局」）' : (starDirty ? '⚠ 有尚未儲存的修改' : '');
+      const locked = st === 'play';
+      $('cfgCard').querySelectorAll('input,button').forEach(el => el.disabled = locked);
+      $('lockHint').textContent = locked ? '（打光進行中，設定已鎖定）' : '';
+      $('saveHint').textContent = formDirty ? '⚠ 有尚未儲存的修改' : $('saveHint').textContent.startsWith('✅') ? $('saveHint').textContent : '';
+    }
+    setInterval(render, 500);
+
+    /* ───── 設定表單 ───── */
+    function fillForm() {
+      $('cEn').value = cfg.titleEn; $('cZh').value = cfg.titleZh; $('cIss').value = cfg.issue; $('cGn').value = cfg.gameName;
+      $('cTables').value = cfg.tables; $('cRound').value = cfg.roundSec; $('cOwn').value = cfg.ownW;
+      $('cFull').value = cfg.fullRate; $('cTh').value = cfg.swing; $('cRate').value = cfg.rate;
+    }
+    $('cfgCard').addEventListener('input', () => { formDirty = true; $('saveHint').textContent = '⚠ 有尚未儲存的修改'; });
+    $('bSave').onclick = async () => {
+      const c = {
+        titleEn: $('cEn').value.trim() || GS.DEFAULT_CFG.titleEn, titleZh: $('cZh').value.trim(), issue: $('cIss').value.trim(), gameName: $('cGn').value.trim() || GS.DEFAULT_CFG.gameName,
+        tables: $('cTables').value.trim() || GS.DEFAULT_CFG.tables, roundSec: +$('cRound').value, ownW: +$('cOwn').value,
+        fullRate: +$('cFull').value, swing: +$('cTh').value, rate: +$('cRate').value
+      };
+      const clean = GS.cfgOf({ cfg: c });
+      await aw(() => db.set(P('game/cfg'), clean));
+      formDirty = false; fillForm(); if (!starDirty) fillStars(); $('saveHint').textContent = '✅ 已儲存';
+    };
+
+    /* 機器人心跳 */
+    setInterval(() => {
+      const upd = {}; Object.keys(players).forEach(k => { if (players[k] && players[k].bot) upd[k + '/hb'] = db.now(); });
+      if (Object.keys(upd).length) aw(() => db.update(P('players'), upd));
+    }, GS.HB_MS);
+  }
+})();
+</script>
+</body>
+</html>
